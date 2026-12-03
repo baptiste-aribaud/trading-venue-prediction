@@ -51,7 +51,7 @@ Target: `source_id ∈ {0, …, 5}`, a 6-class, **imbalanced** classification pr
 
 ```mermaid
 flowchart LR
-    A["Raw snapshot<br/>97 columns"] --> B["Feature engineering<br/>+151 features<br/>→ 247 model inputs"]
+    A["Raw snapshot<br/>97 columns"] --> B["Feature engineering<br/>96 raw + 151 new<br/>= 247 model inputs"]
     B --> C["Validation split<br/>20% of trading days"]
     C --> D["LightGBM<br/>early stopping"]
     C --> E["XGBoost<br/>early stopping"]
@@ -61,9 +61,11 @@ flowchart LR
     G --> H["Predicted venue<br/>0 … 5"]
 ```
 
-### Feature engineering: 97 raw columns → 247 model inputs
+### Feature engineering: 151 new features
 
-The raw columns describe the market but don't expose its regularities. We built **151 features** in four families; together with the raw columns (minus the row `ID`), the models see 247 inputs.
+The raw columns describe the market but don't expose its regularities. We built **151 features** in four families. The models see them together with 96 of the raw columns (the row counter `ID` is dropped): **96 + 151 = 247 inputs**.
+
+**Full list → [Feature guide](docs/features.md)**: what each feature measures, how it is computed and why it helps.
 
 | Family | Features | Examples |
 |---|---|---|
@@ -71,8 +73,6 @@ The raw columns describe the market but don't expose its regularities. We built 
 | **Order books**: cost and liquidity | 85 | spread per venue, its rank and gap to the best spread, best bid/ask venue, price ranks, order imbalance, share of total liquidity |
 | **Cross features**: book ↔ last trade | 30 | distance between the last trade price and each venue's bid/ask, whether it lay inside each venue's spread |
 | **Stock-level venue habits** | 13 | share of each venue in the trade history of the stock, overall and on the same day |
-
-The stock-level features use no labels, but they pool **all snapshots of a stock on a given day, including later ones**. Their trade histories can contain the trade that follows an earlier snapshot. This is allowed in the challenge (the test set comes with the same information) and the validation is built the same way, but a live system would have to compute them on past data only.
 
 ### Models and training
 
@@ -135,7 +135,7 @@ The pipeline submitted during the course remains reproducible with `--features v
 - The ensemble weights are tuned on the same held-out days used for early stopping, so the validation score is slightly optimistic.
 - Missing values are filled with a sentinel (999999) instead of using the boosters' native NaN handling.
 - No automated hyperparameter search (e.g. Optuna), and no explicit treatment of class imbalance.
-- The stock-level features look at all snapshots of a stock and day (see section 3); a live routing system would compute them on past data only.
+- The stock-level features average over all snapshots of a stock and day, including later ones, so they carry a little information from later in the day; a live system would compute them on past data only ([details](docs/features.md#4-stock-level-venue-habits)).
 
 ## 7. Repository structure
 
@@ -145,10 +145,10 @@ The pipeline submitted during the course remains reproducible with `--features v
 │   ├── features.py           # feature engineering
 │   ├── train.py              # LightGBM / XGBoost / CatBoost training
 │   └── ensemble.py           # weight search, figures, submission
+├── docs/
+│   └── features.md           # guide to all 151 engineered features
 ├── notebooks/
 │   └── walkthrough.ipynb     # step-by-step tour of the pipeline
-├── report/
-│   └── report_fr.pdf         # course report (in French, written during the competition)
 ├── figures/
 ├── requirements.txt
 └── README.md
