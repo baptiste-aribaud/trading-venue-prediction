@@ -1,6 +1,6 @@
-# Predicting the Next Trading Venue: CFM × ENS Data Challenge
+# Where Will the Next Trade Happen? CFM × ENS Data Challenge
 
-> Machine learning on high-frequency market data: predicting which of six stock exchanges will execute the next trade, from order-book and trade-history snapshots.
+> Machine learning on high-frequency market data: predicting which of six competing exchanges will execute the next trade on a stock, from order-book and trade-history snapshots.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![LightGBM](https://img.shields.io/badge/LightGBM-gradient%20boosting-brightgreen)
@@ -8,26 +8,25 @@
 ![Leaderboard](https://img.shields.io/badge/leaderboard-8th%20%2F%20110-gold)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-| | Accuracy (public leaderboard) |
-|---|---|
-| Benchmark (same venue as last trade) | 0.3621 |
-| **Our final model** | **0.5026 (+38.8%), ranked 8th / 110** |
+| The market question | The ML answer | The result |
+|---|---|---|
+| A stock trades on 6 competing venues. Given their order books and the last 10 trades, where will the next trade execute? | 151 market-microstructure features, LightGBM + XGBoost ensemble validated on held-out trading days, then refit on the full training set | **8th / 110** on the public leaderboard<br>accuracy **0.5026** vs 0.3621 for the benchmark (**+14.1 pts**) |
 
 **Highlights**
-- 🏦 **Finance problem:** smart order routing across 6 exchanges, from ~1M order-book snapshots
-- 🛠️ **151 engineered features** built from market-microstructure intuition (spreads, liquidity, trade inertia)
-- 🌲 **LightGBM + XGBoost ensemble**, validated on held-out trading days to avoid look-ahead leakage
-- 🔍 **Post-competition code review:** a feature bug fixed, per-stock venue preferences added, full-data refit, moving the team from **26th to 8th**
+- **Market microstructure:** ~1M snapshots of 6 order books + the last 10 trades, 6-class imbalanced classification
+- **151 engineered features** grounded in trading intuition: spreads, liquidity, trade inertia, per-stock venue habits
+- **Gradient-boosting ensemble:** LightGBM and XGBoost with early stopping, full-data refit and a validated 50/50 blend
+- **Honest evaluation:** whole trading days held out for validation, known limitations documented below
 
 ---
 
 ## 1. The finance problem
 
-In modern equity markets, the same stock trades simultaneously on several electronic exchanges (in the US: NYSE, NASDAQ, BATS, Direct Edge…). At every moment, market participants route their orders to the venue offering the best conditions: tightest spread, deepest liquidity, best price.
+Modern equity markets are fragmented: the same stock trades simultaneously on several electronic venues (in the US, for instance, NYSE, NASDAQ or Cboe). At every moment, brokers and algorithms decide where to send their orders, depending on price, spread, available liquidity, fees and habits.
 
 This challenge, [*Where will the next trade take place?*](https://challengedata.ens.fr/challenges/40), proposed by **Capital Fund Management (CFM)** on the ENS Challenge Data platform, asks: **given the current state of the market, on which of the 6 venues will the next trade happen?**
 
-Understanding venue selection matters for **smart order routing**, **execution cost analysis** and **market microstructure research**.
+Knowing where liquidity is about to be consumed is exactly the information a **smart order router** needs, and it matters for **execution cost analysis** and **market microstructure research**. The venues, stocks and days are anonymized; the market is not disclosed.
 
 ## 2. The data
 
@@ -39,10 +38,10 @@ Understanding venue selection matters for **smart order routing**, **execution c
 Each snapshot contains three blocks:
 
 - **Order books of the 6 venues** (54 columns): best two bid/ask prices (relative to the aggregated mid-price), sizes at those levels (normalized by aggregated volume), last update timestamp.
-- **Last 10 trades on the asset, all venues combined** (40 columns): venue, price, quantity, timestamp (µs since midnight).
+- **Last 10 trades on the asset, all venues combined** (40 columns): venue, price (relative to the mid-price), quantity, timestamp (µs since midnight).
 - **Identifiers**: anonymized stock and day, row ID.
 
-Target: `source_id ∈ {0, …, 5}`, a 6-class, **imbalanced** classification problem: venue 4 alone handles a third of the trades, venue 0 only 3.4%. Always predicting venue 4 would score 33.8%; repeating the last trade's venue (the benchmark) scores 36.2% on the public leaderboard.
+Target: `source_id ∈ {0, …, 5}`, a 6-class, **imbalanced** classification problem: venue 4 alone handles a third of the trades, venue 0 only 3.4%. Always predicting venue 4 would score 33.8%; repeating the last trade's venue (the official benchmark) scores 36.2% on the public leaderboard.
 
 <p align="center"><img src="figures/venue_distribution.png" width="650" alt="Share of trades per venue: 3.4%, 16.0%, 26.6%, 12.6%, 33.8%, 7.6%"></p>
 
@@ -52,108 +51,83 @@ Target: `source_id ∈ {0, …, 5}`, a 6-class, **imbalanced** classification pr
 
 ```mermaid
 flowchart LR
-    A["Raw snapshot<br/>6 order books<br/>+ last 10 trades"] --> B["Feature engineering<br/>247 features"]
-    B --> C["LightGBM"]
-    B --> D["XGBoost"]
-    C --> E["Blend<br/>50 / 50"]
-    D --> E
-    E --> F["Predicted venue<br/>0 … 5"]
+    A["Raw snapshot<br/>97 columns"] --> B["Feature engineering<br/>+151 features<br/>→ 247 model inputs"]
+    B --> C["Validation split<br/>20% of trading days"]
+    C --> D["LightGBM<br/>early stopping"]
+    C --> E["XGBoost<br/>early stopping"]
+    D --> F["Refit on 100%<br/>of training data"]
+    E --> F
+    F --> G["Blend 50 / 50<br/>weights picked on validation"]
+    G --> H["Predicted venue<br/>0 … 5"]
 ```
 
-### Feature engineering: 151 new features
+### Feature engineering: 97 raw columns → 247 model inputs
 
-The raw columns describe the market but don't expose its regularities. We built features grounded in market-microstructure intuition:
+The raw columns describe the market but don't expose its regularities. We built **151 features** in four families; together with the raw columns (minus the row `ID`), the models see 247 inputs.
 
-**Trade history: market inertia**
-- Frequency of each venue among the last 10 trades
-- Last venue, dominant venue, and whether they coincide
-- Streak of consecutive trades on the same venue
-- Time elapsed since each venue last traded
+| Family | Features | Examples |
+|---|---|---|
+| **Trade history**: market inertia | 23 | frequency of each venue in the last 10 trades, last and dominant venue, streaks, time since each venue last traded |
+| **Order books**: cost and liquidity | 85 | spread per venue, its rank and gap to the best spread, best bid/ask venue, price ranks, order imbalance, share of total liquidity |
+| **Cross features**: book ↔ last trade | 30 | distance between the last trade price and each venue's bid/ask, whether it lay inside each venue's spread |
+| **Stock-level venue habits** | 13 | share of each venue in the trade history of the stock, overall and on the same day |
 
-**Order books: cost and liquidity of trading**
-- Bid-ask spread per venue, its rank across venues, gap to the best spread
-- Best bid / best ask venue and per-venue price ranks
-- Buy/sell order imbalance and a combined "venue quality" score
-- Available volume and each venue's share of total liquidity
+The stock-level features use no labels, but they pool **all snapshots of a stock on a given day, including later ones**. Their trade histories can contain the trade that follows an earlier snapshot. This is allowed in the challenge (the test set comes with the same information) and the validation is built the same way, but a live system would have to compute them on past data only.
 
-**Cross features: book ↔ last trade**
-- Distance between the last trade price and each venue's bid/ask
-- Whether the last trade price lay inside each venue's spread
+### Models and training
 
-**Stock-level venue preferences**
-- Share of each venue in the observed trade history of the stock, overall and on the same day (computed from features only, never from labels)
+Gradient-boosted trees fit this problem: venue choice follows non-linear rules ("tightest spread *and* traded recently"), market data has extreme values, and histogram-based training scales to ~1M rows.
 
-### Why gradient boosting for market data
+| | LightGBM | XGBoost |
+|---|---|---|
+| Tree growth | leaf-wise, 127 leaves | level-wise, depth 8 |
+| Learning rate | 0.03 | 0.05 |
+| Regularization | L1 0.5, L2 1.0, min 40 rows per leaf | L1 0.5, L2 1.0, min child weight 5 |
+| Subsampling | 80% rows, 85% features | 80% rows, 85% features |
+| Trees after refit | 445 | 548 |
 
-Gradient boosting builds decision trees sequentially: each new tree fits the errors (the gradient of the loss) left by the previous ones, scaled by a learning rate. It suits this problem well:
-
-- **Non-linear thresholds.** Venue choice depends on rules like "the spread is the tightest *and* the venue traded recently". Trees capture such interactions; linear models don't.
-- **Robust to outliers.** Market data has extreme values (volume spikes, empty books). Trees isolate them in a branch instead of letting them distort the whole model.
-- **Interpretable.** Feature importance lets us check that the model relies on economically meaningful signals rather than noise.
-- **Scales to ~1M rows** with histogram-based training.
-
-### Models
-
-| Model | Why |
-|---|---|
-| **LightGBM** | *Leaf-wise* growth: low bias, picks up fine-grained patterns, very fast |
-| **XGBoost** | *Level-wise* growth with L1/L2 regularization: more conservative, lower variance |
-| CatBoost | Tested (native categorical features); it scored slightly below the other two and is not part of the final blend |
-
-### Validation and training
-
-- **Validation holds out whole days** (20% of `day_id`s), so snapshots from the same trading day never sit on both sides of the split.
-- **Early stopping** (80 rounds) on the held-out days picks the number of trees.
-- **Refit:** each model is then retrained on 100% of the training data with that number of trees (+10%) before predicting the test set.
-
-### Ensembling
-
-Each model outputs class probabilities, blended with a weighted average whose weights are grid-searched (step 0.1) on validation. LightGBM and XGBoost grow trees differently, so their errors are only partly correlated: averaging tempers LightGBM's aggressive splits with XGBoost's more conservative ones. Best blend: **50% LightGBM + 50% XGBoost**.
+- **Loss:** multiclass log-loss; models output a probability for each venue.
+- **Validation:** 20% of the trading days are held out, so snapshots from the same day never sit on both sides of the split.
+- **Early stopping** (80 rounds without improvement) picks the number of trees.
+- **Refit:** each model is retrained on 100% of the training data with that number of trees +10%, then predicts the test set. About 4–5 minutes per model on a laptop CPU.
+- **Ensemble:** class probabilities are averaged with weights grid-searched (step 0.1) on validation. LightGBM and XGBoost grow trees differently, so their errors are only partly correlated. Best blend: **50% LightGBM + 50% XGBoost**.
+- **CatBoost** was also tried for its native handling of categorical variables (such as the last venue). It scored slightly below the other two (0.5067 vs 0.508 in validation during the competition) and brought no stable gain to the blend, so it was left out.
 
 ## 4. Results
 
-### Leaderboard
+| Submission | Public accuracy |
+|---|---|
+| Benchmark (same venue as the last trade) | 0.3621 |
+| **Final model** | **0.5026: 8th / 110** on the public academic leaderboard |
 
-| Submission | Public score | Rank (public academic leaderboard) |
-|---|---|---|
-| Benchmark | 0.3621 | |
-| Original submission (during the course) | 0.4990 | 26th / 111 |
-| **Final model** | **0.5026** | **8th / 110** |
+Validation on held-out days: LightGBM 0.5094, XGBoost 0.5094, **blend 0.5100**. The team made 12 submissions over the whole challenge.
 
 The private leaderboard is refreshed twice a year by the organizers; the final model's private score will be added after the next update (15 December 2026).
 
-### Validation (held-out days)
-
-| | LightGBM | XGBoost | Blend |
-|---|---|---|---|
-| Accuracy | 0.5094 | 0.5094 | **0.5100** |
-
 <p align="center"><img src="figures/precision_per_venue.png" width="650" alt="Model precision per venue, from 40.4% to 56.0%, next to each venue's share of trades"></p>
 
-The grey bars are what a random guesser would get for each venue. The model adds the most on rare venues: when it predicts venue 0, it is right 40.4% of the time, although only 3.4% of trades happen there.
+The grey bars are the precision a random guesser would get for each venue, i.e. its share of trades. Precision is highest on the busiest venue (56.0% on venue 4), but the gain over chance is largest on rare venues: when the model predicts venue 0, it is right 40.4% of the time, although only 3.4% of trades happen there.
 
-### What drives the predictions
+### What drives the predictions, and what it says about the market
 
 <p align="center"><img src="figures/feature_importance.png" width="650" alt="Top 20 features by LightGBM gain"></p>
 
-- **Trading cost dominates.** Spread features (`spread_diff_3`, `spread_rank_2`, `spread_rank_4`…) are by far the most important: traders go where trading is cheapest.
-- **Each stock has its favourite venues.** `stock_day_venue_share_2` is the 4th most important feature.
-- **Recency matters.** `time_since_last_*` features enter the top 20 once computed correctly (see section 5).
-- **Class imbalance** shows in per-venue precision, from 56.0% on the most frequent venue to 40.4% on the rarest.
+- **Trading cost comes first.** Spread features (`spread_diff_3`, `spread_rank_2`, `spread_rank_4`…) dominate: liquidity is consumed where trading is cheapest.
+- **Each stock has its habits.** `stock_day_venue_share_2` is the 4th most important feature: order flow on a given stock and day tends to keep going to the same venues, plausibly because of the routing choices of the brokers active on it.
+- **Trade direction matters.** `0_price` is the last trade price minus the mid-price: its sign tells whether the last trade was buyer- or seller-initiated, i.e. which side of the books was being consumed.
+- **Recency matters.** `time_since_last_*` features enter the top 20: a venue that just traded is likely to trade again.
 
-## 5. What changed after the competition
+Venue fees (maker-taker vs inverted pricing) and queue lengths probably explain part of what remains, but the anonymized data does not allow testing it.
 
-The original submission scored 0.4990. Reviewing the code afterwards surfaced a few issues; fixing them took the model from 26th to 8th place.
+## 5. After the competition
 
-| Original pipeline (`--features v1`) | Final pipeline (`--features v2`) |
-|---|---|
-| `time_since_last_*` used the **oldest** occurrence of each venue in the 10-trade window (loop-order bug) | Time since each venue's **most recent** trade |
-| The row counter `ID` was used as a feature | `ID` dropped: it carries no signal |
-| `stock_id` only used as a raw number | Per-stock and per-stock-day venue shares |
-| Random validation split | Whole days held out |
-| Final models trained on 80% of the data | Refit on 100% of the training data |
+After the course ended, we reviewed our code and kept improving the model. That work led to the final score above:
 
-On the same held-out days, the blend improved from **0.5081 to 0.5100** in validation, and from **0.4990 to 0.5026** on the public leaderboard. The original pipeline stays reproducible with `--features v1 --split random`.
+- a bug fixed in the `time_since_last_*` features, which used the oldest occurrence of each venue in the 10-trade window instead of the most recent one;
+- the stock-level venue features added, and the row counter `ID` removed from the inputs;
+- validation on whole held-out days, and a refit of each model on the full training set.
+
+The pipeline submitted during the course remains reproducible with `--features v1 --split random`.
 
 ## 6. Limitations and next steps
 
@@ -161,20 +135,20 @@ On the same held-out days, the blend improved from **0.5081 to 0.5100** in valid
 - The ensemble weights are tuned on the same held-out days used for early stopping, so the validation score is slightly optimistic.
 - Missing values are filled with a sentinel (999999) instead of using the boosters' native NaN handling.
 - No automated hyperparameter search (e.g. Optuna), and no explicit treatment of class imbalance.
-- The stock-level features look at all snapshots of a stock; a live routing system would compute them on past data only.
+- The stock-level features look at all snapshots of a stock and day (see section 3); a live routing system would compute them on past data only.
 
 ## 7. Repository structure
 
 ```
 ├── data/                     # not versioned, see data/README.md
 ├── src/
-│   ├── features.py           # feature engineering (v1 / v2)
+│   ├── features.py           # feature engineering
 │   ├── train.py              # LightGBM / XGBoost / CatBoost training
 │   └── ensemble.py           # weight search, figures, submission
 ├── notebooks/
 │   └── walkthrough.ipynb     # step-by-step tour of the pipeline
 ├── report/
-│   └── report_fr.pdf         # original course report (in French, original pipeline)
+│   └── report_fr.pdf         # course report (in French, written during the competition)
 ├── figures/
 ├── requirements.txt
 └── README.md
@@ -195,7 +169,7 @@ About 20 minutes on a laptop CPU. On macOS, LightGBM and XGBoost need OpenMP (`b
 
 ## Team
 
-Team project carried out as part of the ENS Challenge Data, maintained by **Baptiste Aribaud**.
+Built by four classmates in the **Double Licence Intelligence Artificielle et Sciences des Organisations** (double bachelor's degree in AI and organization sciences) at **Université Paris Dauphine – PSL**, as part of the ENS Challenge Data. Maintained by **Baptiste Aribaud**.
 
 | Member | GitHub |
 |---|---|
