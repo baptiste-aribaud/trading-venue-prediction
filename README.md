@@ -5,12 +5,19 @@
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![LightGBM](https://img.shields.io/badge/LightGBM-gradient%20boosting-brightgreen)
 ![XGBoost](https://img.shields.io/badge/XGBoost-gradient%20boosting-orange)
-![Leaderboard](https://img.shields.io/badge/public%20leaderboard-8th%20%2F%20110-gold)
+![Leaderboard](https://img.shields.io/badge/leaderboard-8th%20%2F%20110-gold)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 | | Accuracy (public leaderboard) |
 |---|---|
 | Benchmark (same venue as last trade) | 0.3621 |
 | **Our final model** | **0.5026 (+38.8%), ranked 8th / 110** |
+
+**Highlights**
+- 🏦 **Finance problem:** smart order routing across 6 exchanges, from ~1M order-book snapshots
+- 🛠️ **151 engineered features** built from market-microstructure intuition (spreads, liquidity, trade inertia)
+- 🌲 **LightGBM + XGBoost ensemble**, validated on held-out trading days to avoid look-ahead leakage
+- 🔍 **Post-competition code review:** a feature bug fixed, per-stock venue preferences added, full-data refit, moving the team from **26th to 8th**
 
 ---
 
@@ -18,7 +25,7 @@
 
 In modern equity markets, the same stock trades simultaneously on several electronic exchanges (in the US: NYSE, NASDAQ, BATS, Direct Edge…). At every moment, market participants route their orders to the venue offering the best conditions: tightest spread, deepest liquidity, best price.
 
-This challenge, proposed by **Capital Fund Management (CFM)** on the [ENS Challenge Data](https://challengedata.ens.fr/) platform, asks: **given the current state of the market, on which of the 6 venues will the next trade happen?**
+This challenge, [*Where will the next trade take place?*](https://challengedata.ens.fr/challenges/40), proposed by **Capital Fund Management (CFM)** on the ENS Challenge Data platform, asks: **given the current state of the market, on which of the 6 venues will the next trade happen?**
 
 Understanding venue selection matters for **smart order routing**, **execution cost analysis** and **market microstructure research**.
 
@@ -107,7 +114,7 @@ Each model outputs class probabilities, blended with a weighted average whose we
 
 ### Leaderboard
 
-| Submission | Public score | Public rank |
+| Submission | Public score | Rank (public academic leaderboard) |
 |---|---|---|
 | Benchmark | 0.3621 | |
 | Original submission (during the course) | 0.4990 | 26th / 111 |
