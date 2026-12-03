@@ -98,10 +98,10 @@ Gradient-boosted trees fit this problem: venue choice follows non-linear rules (
 | Submission | Public accuracy |
 |---|---|
 | Benchmark (same venue as the last trade) | 0.3621 |
-| **Final model** | **0.5026: 8th / 110** on the public academic leaderboard |
+| **Final model** | **0.5026: 8th / 110** on the public leaderboard |
 
 <p align="center"><img src="figures/leaderboard.png" width="600" alt="Team page on the ENS Challenge Data platform: Where will the next trade take place? (CFM), 12 submissions, ranking 8 / 110"><br>
-<sub>Our team page on <a href="https://challengedata.ens.fr/challenges/40">ENS Challenge Data</a>, the data science competition platform run by ENS Paris with the Collège de France (December 2026)</sub></p>
+<sub>Our team page on <a href="https://challengedata.ens.fr/challenges/40">ENS Challenge Data</a>, the data science competition platform run by ENS Paris with the Collège de France</sub></p>
 
 Validation on held-out days: LightGBM 0.5094, XGBoost 0.5094, **blend 0.5100**. The team made 12 submissions over the whole challenge.
 
