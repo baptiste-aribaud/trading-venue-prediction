@@ -24,9 +24,9 @@
 
 Modern equity markets are fragmented: the same stock trades simultaneously on several electronic venues (in the US, for instance, NYSE, NASDAQ or Cboe). At every moment, brokers and algorithms decide where to send their orders, depending on price, spread, available liquidity, fees and habits.
 
-This challenge, [*Where will the next trade take place?*](https://challengedata.ens.fr/challenges/40), proposed by **Capital Fund Management (CFM)** on the ENS Challenge Data platform, asks: **given the current state of the market, on which of the 6 venues will the next trade happen?**
+This challenge, [*Where will the next trade take place?*](https://challengedata.ens.fr/challenges/40), proposed by Capital Fund Management (CFM) on the ENS Challenge Data platform, asks: given the current state of the market, on which of the 6 venues will the next trade happen?
 
-Knowing where liquidity is about to be consumed is exactly the information a **smart order router** needs, and it matters for **execution cost analysis** and **market microstructure research**. The venues, stocks and days are anonymized; the market is not disclosed.
+Knowing where liquidity is about to be consumed is exactly the information a smart order router needs, and it matters for execution cost analysis and market microstructure research. The venues, stocks and days are anonymized; the market is not disclosed.
 
 ## 2. The data
 
@@ -41,7 +41,7 @@ Each snapshot contains three blocks:
 - **Last 10 trades on the asset, all venues combined** (40 columns): venue, price (relative to the mid-price), quantity, timestamp (µs since midnight).
 - **Identifiers**: anonymized stock and day, row ID.
 
-Target: `source_id ∈ {0, …, 5}`, a 6-class, **imbalanced** classification problem: venue 4 alone handles a third of the trades, venue 0 only 3.4%. Always predicting venue 4 would score 33.8%; repeating the last trade's venue (the official benchmark) scores 36.2% on the public leaderboard.
+Target: `source_id ∈ {0, …, 5}`, a 6-class, imbalanced classification problem: venue 4 alone handles a third of the trades, venue 0 only 3.4%. Always predicting venue 4 would score 33.8%; repeating the last trade's venue (the official benchmark) scores 36.2% on the public leaderboard.
 
 <p align="center"><img src="figures/venue_distribution.png" width="650" alt="Share of trades per venue: 3.4%, 16.0%, 26.6%, 12.6%, 33.8%, 7.6%"></p>
 
@@ -63,7 +63,7 @@ flowchart LR
 
 ### Feature engineering: 151 new features
 
-The raw columns describe the market but don't expose its regularities. We built **151 features** in four families. The models see them together with 96 of the raw columns (the row counter `ID` is dropped): **96 + 151 = 247 inputs**.
+The raw columns describe the market but don't expose its regularities. We built 151 features in four families. The models see them together with 96 of the raw columns (the row counter `ID` is dropped): 96 + 151 = 247 inputs.
 
 **Full list → [Feature guide](docs/features.md)**: what each feature measures, how it is computed and why it helps.
 
@@ -104,8 +104,6 @@ Gradient-boosted trees fit this problem: venue choice follows non-linear rules (
 <sub>Our team page on <a href="https://challengedata.ens.fr/challenges/40">ENS Challenge Data</a>, the data science competition platform run by ENS Paris with the Collège de France</sub></p>
 
 Validation on held-out days: LightGBM 0.5094, XGBoost 0.5094, **blend 0.5100**. The team made 12 submissions over the whole challenge.
-
-The private leaderboard is refreshed twice a year by the organizers; the final model's private score will be added after the next update (15 December 2026).
 
 <p align="center"><img src="figures/precision_per_venue.png" width="650" alt="Model precision per venue, from 40.4% to 56.0%, next to each venue's share of trades"></p>
 
@@ -172,7 +170,7 @@ About 20 minutes on a laptop CPU. On macOS, LightGBM and XGBoost need OpenMP (`b
 
 ## Team
 
-Built by four classmates in the **Double Licence Intelligence Artificielle et Sciences des Organisations** (double bachelor's degree in AI and organization sciences) at **Université Paris Dauphine – PSL**, as part of the ENS Challenge Data. Maintained by **Baptiste Aribaud**.
+Built by four classmates in the Double Licence Intelligence Artificielle et Sciences des Organisations (double bachelor's degree in AI and organization sciences) at Université Paris Dauphine – PSL, as part of the ENS Challenge Data. Maintained by Baptiste Aribaud.
 
 | Member | GitHub |
 |---|---|
