@@ -41,9 +41,7 @@ Each snapshot contains three blocks:
 - **Last 10 trades on the asset, all venues combined** (40 columns): venue, price (relative to the mid-price), quantity, timestamp (µs since midnight).
 - **Identifiers**: anonymized stock and day, row ID.
 
-Target: `source_id ∈ {0, …, 5}`, a 6-class, imbalanced classification problem: venue 4 alone handles a third of the trades, venue 0 only 3.4%. Always predicting venue 4 would score 33.8%; repeating the last trade's venue (the official benchmark) scores 36.2% on the public leaderboard.
-
-<p align="center"><img src="figures/venue_distribution.png" width="650" alt="Share of trades per venue: 3.4%, 16.0%, 26.6%, 12.6%, 33.8%, 7.6%"></p>
+Target: `source_id ∈ {0, …, 5}`, a 6-class, imbalanced classification problem: the six venues handle 3.4%, 16.0%, 26.6%, 12.6%, 33.8% and 7.6% of the trades. Always predicting venue 4 would score 33.8%; repeating the last trade's venue (the official benchmark) scores 36.2% on the public leaderboard.
 
 > ⚠️ The data belongs to CFM and is not redistributed here. See [`data/README.md`](data/README.md) to download it.
 
@@ -83,6 +81,16 @@ Gradient-boosted trees fit this problem: venue choice follows non-linear rules (
 - **Ensemble:** class probabilities are averaged with weights grid-searched (step 0.1) on validation. LightGBM and XGBoost grow trees differently, so their errors are only partly correlated. Best blend: **50% LightGBM + 50% XGBoost**.
 - **CatBoost** was also tried for its native handling of categorical variables (such as the last venue). It scored slightly below the other two (0.5067 vs 0.508 in validation during the competition) and brought no stable gain to the blend, so it was left out.
 
+Both models converge to the same validation log-loss (about 1.256). Early stopping picks 405 trees for LightGBM and 499 for XGBoost; the refit adds 10%, hence the 445 and 548 trees above.
+
+<details>
+<summary>Learning curves</summary>
+<br>
+
+<p align="center"><img src="figures/learning_curves.png" width="650" alt="Validation log-loss against the number of trees for LightGBM and XGBoost, both flattening around 1.256"></p>
+
+</details>
+
 ## 4. Results
 
 | Submission | Public accuracy |
@@ -96,9 +104,21 @@ Validation on held-out days: LightGBM 0.5094, XGBoost 0.5094, **blend 0.5100**. 
 
 The grey bars are the precision a random guesser would get for each venue, i.e. its share of trades. Precision is highest on the busiest venue (56.0% on venue 4), but the gain over chance is largest on rare venues: when the model predicts venue 0, it is right 40.4% of the time, although only 3.4% of trades happen there.
 
+Recall gives the other half of the picture. The model finds two thirds of the trades on the two busiest venues (66% on venue 2, 67% on venue 4) but only 12% on venue 0 and 19% on venue 5. When the signal is weak it falls back on the busy venues, and it only bets on a rare one when the evidence is strong, which is why its precision there stays high.
+
+<details>
+<summary>Confusion matrix</summary>
+<br>
+
+<p align="center"><img src="figures/confusion_matrix.png" width="520" alt="Confusion matrix on held-out days: recall of 12%, 24%, 66%, 42%, 67% and 19% for venues 0 to 5"></p>
+
+</details>
+
 ### What drives the predictions, and what it says about the market
 
-<p align="center"><img src="figures/feature_importance.png" width="650" alt="Top 20 features by LightGBM gain"></p>
+<p align="center"><img src="figures/feature_importance_by_family.png" width="650" alt="Share of LightGBM gain by feature family: order books 51%, stock-level venue habits 13%, raw order books 11%, trade history 11%, raw last 10 trades 8%, cross features 6%, identifiers 1%"></p>
+
+The 151 engineered features carry 80% of the model's total gain, the 96 raw columns 20%: most of the predictive power comes from the feature engineering. Feature by feature:
 
 - **Trading cost comes first.** Spread features (`spread_diff_3`, `spread_rank_2`, `spread_rank_4`…) dominate: liquidity is consumed where trading is cheapest.
 - **Each stock has its habits.** `stock_day_venue_share_2` is the 4th most important feature: order flow on a given stock and day tends to keep going to the same venues, plausibly because of the routing choices of the brokers active on it.
@@ -106,6 +126,14 @@ The grey bars are the precision a random guesser would get for each venue, i.e. 
 - **Recency matters.** `time_since_last_*` features enter the top 20: a venue that just traded is likely to trade again.
 
 Venue fees (maker-taker vs inverted pricing) and queue lengths probably explain part of what remains, but the anonymized data does not allow testing it.
+
+<details>
+<summary>Top 20 features</summary>
+<br>
+
+<p align="center"><img src="figures/feature_importance.png" width="650" alt="Top 20 features by LightGBM gain"></p>
+
+</details>
 
 ## 5. After the competition
 
@@ -136,7 +164,7 @@ The pipeline submitted during the course remains reproducible with `--features v
 ├── docs/
 │   └── features.md           # guide to all 151 engineered features
 ├── notebooks/
-│   └── walkthrough.ipynb     # step-by-step tour of the pipeline
+│   └── walkthrough.ipynb     # step-by-step tour of the pipeline, with its results
 ├── figures/
 ├── requirements.txt
 └── README.md
