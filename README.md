@@ -83,14 +83,6 @@ Gradient-boosted trees fit this problem: venue choice follows non-linear rules (
 
 Both models converge to the same validation log-loss (about 1.256). Early stopping picks 405 trees for LightGBM and 499 for XGBoost; the refit adds 10%, hence the 445 and 548 trees above.
 
-<details>
-<summary>Learning curves</summary>
-<br>
-
-<p align="center"><img src="figures/learning_curves.png" width="650" alt="Validation log-loss against the number of trees for LightGBM and XGBoost, both flattening around 1.256"></p>
-
-</details>
-
 ## 4. Results
 
 | Submission | Public accuracy |
