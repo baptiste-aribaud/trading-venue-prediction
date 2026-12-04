@@ -49,17 +49,7 @@ Target: `source_id ∈ {0, …, 5}`, a 6-class, imbalanced classification proble
 
 ## 3. Approach
 
-```mermaid
-flowchart LR
-    A["Raw snapshot<br/>97 columns"] --> B["Feature engineering<br/>96 raw + 151 new<br/>= 247 model inputs"]
-    B --> C["Validation split<br/>20% of trading days"]
-    C --> D["LightGBM<br/>early stopping"]
-    C --> E["XGBoost<br/>early stopping"]
-    D --> F["Refit on 100%<br/>of training data"]
-    E --> F
-    F --> G["Blend 50 / 50<br/>weights picked on validation"]
-    G --> H["Predicted venue<br/>0 … 5"]
-```
+<p align="center"><img src="figures/pipeline.png" width="900" alt="Pipeline: raw snapshot (97 columns) → features (96 raw + 151 new = 247 inputs) → validation split on 20% of trading days → LightGBM and XGBoost with early stopping → refit on 100% of training data → 50/50 blend → predicted venue"></p>
 
 ### Feature engineering: 151 new features
 

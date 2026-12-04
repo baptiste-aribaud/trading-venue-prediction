@@ -1,7 +1,8 @@
 """Feature engineering for the CFM venue-prediction challenge.
 
 Turns the 97 raw columns (order books of 6 venues + last 10 trades + ids)
-into 235 model features. Logic is identical to the competition notebook;
+into the model inputs: 235 columns with the v1 features, 247 with v2
+(row ID dropped, 151 engineered features). Logic is identical to the competition notebook;
 the code is restructured to build all new columns at once (no DataFrame
 fragmentation) and to apply the same transform to train and test.
 """
