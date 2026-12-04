@@ -181,7 +181,7 @@ Built by four classmates in the Double Licence Intelligence Artificielle et Scie
 
 | Member | GitHub |
 |---|---|
-| Baptiste Aribaud | [@baptistearibaud88-collab](https://github.com/baptistearibaud88-collab) |
+| Baptiste Aribaud | [@baptiste-aribaud](https://github.com/baptiste-aribaud) |
 | Hugo Balquet | [@hugobalquet-coder](https://github.com/hugobalquet-coder) |
 | Paul Riou Qian | [@paulriouqian](https://github.com/paulriouqian) |
 | Alexandre Pezin | — |
